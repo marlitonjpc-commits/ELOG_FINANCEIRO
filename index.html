@@ -262,7 +262,7 @@
 
     <div class="loading-overlay" id="loading">
         <div class="spinner"></div>
-        <div id="loading-text">Conectando ao Google Sheets e importando matrizes...</div>
+        <div id="loading-text">Conectando ao Google Sheets e importando matrizes estruturadas...</div>
     </div>
 
     <div class="sidebar" id="mySidebar">
@@ -293,13 +293,13 @@
             <div class="header">
                 <div class="header-titles">
                     <h1 id="txt-home">Sumário Executivo</h1>
-                    <div class="subtitle">Indicadores agregados recalculados verticalmente do DRE contábil</div>
+                    <div class="subtitle">Indicadores agregados baseados na parametrização de colunas reais</div>
                 </div>
                 <div class="header-filters">
                     <select id="filial-inicio" onchange="sincronizarFiltros('filial', this.value)">
                         <option value="TODAS">Todas as Empresas</option>
-                        <option value="ELOG">ELOG Salvador</option>
-                        <option value="ARACAJU">Unidade Aracaju</option>
+                        <option value="ELOG">ELOG</option>
+                        <option value="MGDLOG">MGDLOG</option>
                     </select>
                     <select id="ano-inicio" onchange="sincronizarFiltros('ano', this.value)">
                         <option value="2026">Exercício: 2026</option>
@@ -356,28 +356,12 @@
                     <div class="card-value" id="card-resultado-geral">R$ 0,00</div>
                     <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-resultado-geral">0,0% da Receita</div>
                 </div>
-
-                <div class="card" style="border-top: 4px solid var(--amarelo-status)">
-                    <div class="card-title" style="font-weight: 700;">GASTO CORRENTE (Custo+Desp)</div>
-                    <div class="card-value" id="card-gasto-corrente">- R$ 0,00</div>
-                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-gasto-corrente">0,0% da Receita</div>
-                </div>
-                <div class="card" style="border-top: 4px solid var(--amarelo-status)">
-                    <div class="card-title" style="font-weight: 700;">GASTO ATÍPICO (Invest+Pass)</div>
-                    <div class="card-value" id="card-gasto-atipico">- R$ 0,00</div>
-                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-gasto-atipico">0,0% da Receita</div>
-                </div>
-                <div class="card" style="border-top: 4px solid var(--vermelho-status)">
-                    <div class="card-title" style="font-weight: 700;">GASTO TOTAL (Saídas)</div>
-                    <div class="card-value" id="card-gasto-total">- R$ 0,00</div>
-                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-gasto-total">0,0% da Receita</div>
-                </div>
             </div>
 
             <div class="bloco" style="flex-grow: 1;">
                 <div class="bloco-title">Status da Conexão de Dados</div>
-                <p style="font-size: 13px; color: var(--texto-secundario); margin-bottom: 8px;">🚀 Conexão integrada em tempo real estabelecida com a nuvem.</p>
-                <p style="font-size: 13px; color: var(--texto-secundario)">Todas as visões de agrupamentos de contas, filtragem por centros de custo regionais e consolidações temporais de T1 estão automatizadas e sincronizadas a cada atualização.</p>
+                <p style="font-size: 13px; color: var(--texto-secundario); margin-bottom: 8px;">🚀 Conexão direta via GitHub Pages estabelecida com sucesso.</p>
+                <p style="font-size: 13px; color: var(--texto-secundario)">Processamento de banco de dados estruturado de forma vertical habilitado. Filtros regionais por filial abreviada sincronizados automaticamente.</p>
             </div>
         </div>
 
@@ -385,7 +369,7 @@
             <div class="header">
                 <div class="header-titles">
                     <h1 id="txt-orcado-title">Matriz Orçamentária Anual</h1>
-                    <div class="subtitle">Abertura dinâmica comparativa cruzando as tabelas de planejamento e execução</div>
+                    <div class="subtitle">Abertura dinâmica comparativa integrando Subgrupos e Planos de Custo</div>
                 </div>
                 <div class="header-filters">
                     <select id="filial-orcado" onchange="sincronizarFiltros('filial', this.value)">
@@ -465,9 +449,9 @@
     </div>
 
     <script>
-        // URLs fornecidas das abas do Google Sheets
+        // URLs das planilhas publicadas no formato nativo de produção (CSV)
         const URL_ORCADO = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSBBht7yjrrON3XWDy8k9YsXPKE-Xz5BNDrspqFO91u0LLwDZ7Hn5k-TOjm956k0Q/pub?gid=243296080&single=true&output=csv";
-		const URL_REALIZADO = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSBBht7yjrrON3XWDy8k9YsXPKE-Xz5BNDrspqFO91u0LLwDZ7Hn5k-TOjm956k0Q/pub?gid=1240611129&single=true&output=csv";
+        const URL_REALIZADO = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSBBht7yjrrON3XWDy8k9YsXPKE-Xz5BNDrspqFO91u0LLwDZ7Hn5k-TOjm956k0Q/pub?gid=1240611129&single=true&output=csv";
 
         let dadosBrutosOrcado = [];
         let dadosBrutosRealizado = [];
@@ -494,7 +478,7 @@
             }
         }
 
-        // Parser resiliente que identifica dinamicamente se o delimitador é vírgula ou ponto e vírgula
+        // Parser resiliente de tratamento regional de delimitadores brasileiras (; ou ,)
         function parseCSV(text) {
             const linhas = [];
             let linhaAtual = [];
@@ -554,7 +538,7 @@
 
             } catch (error) {
                 console.error("Erro na carga de dados:", error);
-                document.getElementById('loading-text').innerHTML = "<span style='color: var(--vermelho-status)'>Erro de Conexão com o Sheets.</span><br><span style='font-size:12px; color: var(--texto-secundario); margin-top:5px; display:block;'>Verifique se as abas continuam publicadas como CSV e sem restrições de acesso.</span>";
+                document.getElementById('loading-text').innerHTML = "<span style='color: var(--vermelho-status)'>Erro de Estrutura no Google Sheets.</span><br><span style='font-size:12px; color: var(--texto-secundario); margin-top:5px; display:block;'>Verifique se as colunas e abas públicas mantêm a integridade estrutural.</span>";
                 document.getElementById('loading').querySelector('.spinner').style.borderTopColor = 'var(--vermelho-status)';
             }
         }
@@ -575,16 +559,13 @@
 
         function limparValor(txt) {
             if (!txt) return 0;
-            // Remove espaços, símbolos monetários e padroniza separação decimal para o JS
             let limpo = txt.replace(/\s/g, '').replace('R$', '').trim();
             
-            // Se o número usa padrão brasileiro (ex: 1.500,50 ou -12.000,00)
             if (limpo.includes(',') && limpo.includes('.')) {
                 if (limpo.indexOf('.') < limpo.indexOf(',')) {
                     limpo = limpo.replace(/\./g, '').replace(',', '.');
                 }
             } else if (limpo.includes(',')) {
-                // Caso use apenas a vírgula como decimal (ex: 1500,50)
                 limpo = limpo.replace(',', '.');
             }
             
@@ -603,25 +584,13 @@
             return v.toFixed(0);
         }
 
+        // FUNÇÃO CENTRAL REESTRUTURADA COM BASE NA SUA TABELA DE CORRELAÇÃO DE CAMPOS
         function processarEFiltrarDados() {
-            const filial = document.getElementById('filial-inicio').value;
-            const ano = document.getElementById('ano-inicio').value;
+            const filialSelecionada = document.getElementById('filial-inicio').value;
+            const anoSelecionado = document.getElementById('ano-inicio').value;
 
             const orcadoObjeto = mapearTabelaParaObjeto(dadosBrutosOrcado);
             const realizadoObjeto = mapearTabelaParaObjeto(dadosBrutosRealizado);
-
-            // Filtro inteligente tolerante a nomenclatura de colunas estruturadas
-            const filtrar = (item) => {
-                const itemAno = item.ano || item.exercicio || item.periodo || "";
-                const itemFilial = item.filial || item.unidade || item.empresa || "";
-                
-                const matchAno = itemAno.toString().trim() === ano.toString().trim();
-                const matchFilial = (filial === "TODAS") ? true : (itemFilial.toUpperCase().trim() === filial.toUpperCase().trim());
-                return matchAno && matchFilial;
-            };
-
-            const orcadoFiltrado = orcadoObjeto.filter(filtrar);
-            const realizadoFiltrado = realizadoObjeto.filter(filtrar);
 
             let resumoReal = { rb: 0, imp: 0, co: 0, da: 0, pass: 0, capex: 0 };
             let estruturaMatriz = {};
@@ -631,54 +600,79 @@
                 if (!estruturaMatriz[grupo].contas[conta]) estruturaMatriz[grupo].contas[conta] = { o1:0, r1:0, o2:0, r2:0, o3:0, r3:0 };
             };
 
-            // Processar tabela Realizado
-            realizadoFiltrado.forEach(item => {
-                let m1 = limparValor(item.janeiro || item.jan || item['janeiro/2026']);
-                let m2 = limparValor(item.fevereiro || item.fev || item['fevereiro/2026']);
-                let m3 = limparValor(item.marco || item.mar || item['março/2026'] || item['marco/2026']);
-                let totalLinha = m1 + m2 + m3;
+            // ==========================================
+            // 1. PROCESSAR ABA REALIZADO (Estrutura Vertical)
+            // ==========================================
+            realizadoObjeto.forEach(item => {
+                const itemAno = item['ano'] || "";
+                const itemFilial = item['filial abreviatura'] || "";
+                
+                // Validação de Filtros Executivos
+                if (itemAno.toString().trim() !== anoSelecionado.toString().trim()) return;
+                if (filialSelecionada !== "TODAS" && itemFilial.toUpperCase().trim() !== filialSelecionada.toUpperCase().trim()) return;
 
-                let grupo = (item.grupo || item.categoria || item.classe || "OUTROS").toUpperCase().trim();
-                let conta = (item.conta || item.subgrupo || item.descrição || item.descricao || "GERAL").toUpperCase().trim();
+                let valor = limparValor(item['valor']);
+                // Correlação de Campos: Agrupador = SubGrupo | Detalhe = Descrição Plano Custo
+                let grupo = (item['subgrupo'] || "OUTROS").toUpperCase().trim();
+                let conta = (item['descrição plano custo'] || "GERAL").toUpperCase().trim();
+                let mes = (item['mês'] || item['mes'] || "").toString().trim();
 
-                if(!grupo || !conta || grupo === "" || conta === "") return;
-
+                if (!grupo || !conta || grupo === "" || conta === "") return;
                 inicializarGrupoMatriz(grupo, conta);
-                estruturaMatriz[grupo].r1 += m1;
-                estruturaMatriz[grupo].r2 += m2;
-                estruturaMatriz[grupo].r3 += m3;
-                estruturaMatriz[grupo].contas[conta].r1 += m1;
-                estruturaMatriz[grupo].contas[conta].r2 += m2;
-                estruturaMatriz[grupo].contas[conta].r3 += m3;
 
-                if (grupo.includes("RECEITA BRUTA") || grupo.includes("FATURAMENTO")) resumoReal.rb += totalLinha;
-                else if (grupo.includes("IMPOSTO") || grupo.includes("DEDUÇ")) resumoReal.imp += totalLinha;
-                else if (grupo.includes("CUSTO")) resumoReal.co += totalLinha;
-                else if (grupo.includes("DESPESA")) resumoReal.da += totalLinha;
-                else if (grupo.includes("PASSIVO") || grupo.includes("FINANC")) resumoReal.pass += totalLinha;
-                else if (grupo.includes("INVEST") || grupo.includes("CAPEX")) resumoReal.capex += totalLinha;
+                // Mapeamento de Meses do Primeiro Trimestre (T1)
+                if (mes === "1" || mes.toLowerCase().includes("jan")) {
+                    estruturaMatriz[grupo].r1 += valor;
+                    estruturaMatriz[grupo].contas[conta].r1 += valor;
+                } else if (mes === "2" || mes.toLowerCase().includes("fev")) {
+                    estruturaMatriz[grupo].r2 += valor;
+                    estruturaMatriz[grupo].contas[conta].r2 += valor;
+                } else if (mes === "3" || mes.toLowerCase().includes("mar")) {
+                    estruturaMatriz[grupo].r3 += valor;
+                    estruturaMatriz[grupo].contas[conta].r3 += valor;
+                }
+
+                // Distribuição inteligente nos Cards de DRE com base no Plano de Contas Realizado
+                if (grupo.includes("RECEITA") || grupo.includes("FATURAMENTO") || grupo.includes("VENDAS")) resumoReal.rb += valor;
+                else if (grupo.includes("IMPOSTO") || grupo.includes("DEDUÇ")) resumoReal.imp += valor;
+                else if (grupo.includes("CUSTO")) resumoReal.co += valor;
+                else if (grupo.includes("DESPESA") || grupo.includes("ADMINISTRATIVO")) resumoReal.da += valor;
+                else if (grupo.includes("PASSIVO") || grupo.includes("FINANC")) resumoReal.pass += valor;
+                else if (grupo.includes("INVEST") || grupo.includes("CAPEX")) resumoReal.capex += valor;
             });
 
-            // Processar tabela Orçado
-            orcadoFiltrado.forEach(item => {
-                let m1 = limparValor(item.janeiro || item.jan || item['janeiro/2026']);
-                let m2 = limparValor(item.fevereiro || item.fev || item['fevereiro/2026']);
-                let m3 = limparValor(item.marco || item.mar || item['março/2026'] || item['marco/2026']);
+            // ==========================================
+            // 2. PROCESSAR ABA ORÇAMENTO (Estrutura Vertical)
+            // ==========================================
+            orcadoObjeto.forEach(item => {
+                const itemAno = item['ano'] || "";
+                
+                // Filtro de ano para o orçamento anual estruturado
+                if (itemAno.toString().trim() !== anoSelecionado.toString().trim()) return;
 
-                let grupo = (item.grupo || item.categoria || item.classe || "OUTROS").toUpperCase().trim();
-                let conta = (item.conta || item.subgrupo || item.descrição || item.descricao || "GERAL").toUpperCase().trim();
+                let valor = limparValor(item['valor']);
+                // Correlação de Campos: Agrupador = Grupo | Detalhe = SubGrupo
+                let grupo = (item['grupo'] || "OUTROS").toUpperCase().trim();
+                let conta = (item['subgrupo'] || "GERAL").toUpperCase().trim();
+                let mes = (item['mêsnumero'] || item['mês'] || "").toString().trim();
 
-                if(!grupo || !conta || grupo === "" || conta === "") return;
-
+                if (!grupo || !conta || grupo === "" || conta === "") return;
                 inicializarGrupoMatriz(grupo, conta);
-                estruturaMatriz[grupo].o1 += m1;
-                estruturaMatriz[grupo].o2 += m2;
-                estruturaMatriz[grupo].o3 += m3;
-                estruturaMatriz[grupo].contas[conta].o1 += m1;
-                estruturaMatriz[grupo].contas[conta].o2 += m2;
-                estruturaMatriz[grupo].contas[conta].o3 += m3;
+
+                // Distribuição Orçamentária T1
+                if (mes === "1" || mes.toLowerCase().includes("jan")) {
+                    estruturaMatriz[grupo].o1 += valor;
+                    estruturaMatriz[grupo].contas[conta].o1 += valor;
+                } else if (mes === "2" || mes.toLowerCase().includes("fev")) {
+                    estruturaMatriz[grupo].o2 += valor;
+                    estruturaMatriz[grupo].contas[conta].o2 += valor;
+                } else if (mes === "3" || mes.toLowerCase().includes("mar")) {
+                    estruturaMatriz[grupo].o3 += valor;
+                    estruturaMatriz[grupo].contas[conta].o3 += valor;
+                }
             });
 
+            // Executa a renderização dos componentes integrados
             atualizarCardsSumario(resumoReal);
             renderizarTabelaDinamica(estruturaMatriz);
             atualizarGraficoFluxo(resumoReal);
@@ -763,7 +757,6 @@
                     let rT1_c = c.r1 + c.r2 + c.r3;
                     let difT1_c = rT1_c - oT1_c;
 
-                    // Regra Controladoria: Identifica estouro orçamentário superior a 10% nas saídas
                     if (nomeGrupo.includes("CUSTO") || nomeGrupo.includes("DESPESA") || nomeGrupo.includes("CAPEX")) {
                         if (difT1_c > (oT1_c * 0.1) && oT1_c > 0) {
                             desviosCriticos.push({ conta: nomeConta, grupo: nomeGrupo, estouro: difT1_c });
@@ -787,8 +780,8 @@
 
         function getClasseCor(dif, grupo) {
             if (Math.abs(dif) < 0.1) return "";
-            let inverterLógica = grupo.includes("CUSTO") || grupo.includes("DESPESA") || grupo.includes("IMPOSTO") || grupo.includes("CAPEX") || grupo.includes("PASSIVO");
-            if (inverterLógica) {
+            let inverterLogica = grupo.includes("CUSTO") || grupo.includes("DESPESA") || grupo.includes("IMPOSTO") || grupo.includes("CAPEX") || grupo.includes("PASSIVO");
+            if (inverterLogica) {
                 return dif > 0 ? "negativo" : "positivo";
             } else {
                 return dif > 0 ? "positivo" : "negativo";
@@ -815,8 +808,8 @@
             
             if (estouros.length === 0) {
                 container.innerHTML = `<div class="alerta-item" style="border-left-color: var(--verde-status)">
-                    <strong>Orçamento em Conformidade</strong>
-                    <div style="color: var(--texto-secundario); margin-top:4px;">Nenhuma subconta estourou o limite crítico tolerável de 10% no acumulado.</div>
+                    <strong>Controle Orçamentário Estável</strong>
+                    <div style="color: var(--texto-secundario); margin-top:4px;">Nenhum desvio crítico acima da tolerância de 10% detectado no trimestre.</div>
                 </div>`;
                 return;
             }
@@ -825,8 +818,8 @@
                 let div = document.createElement('div');
                 div.className = "alerta-item critico";
                 div.innerHTML = `
-                    <strong>Estouro: ${e.conta}</strong><span class="badge">Atenção</span>
-                    <div style="color: var(--texto-secundario); margin-top:4px;">Desvio acumulado acima do teto planejado em ${formatarMoeda(e.estouro)} no grupo de ${e.grupo}.</div>
+                    <strong>Estouro: ${e.conta}</strong><span class="badge">Alerta</span>
+                    <div style="color: var(--texto-secundario); margin-top:4px;">Gasto acumulado superou o teto do grupo em ${formatarMoeda(e.estouro)} no setor ${e.grupo}.</div>
                 `;
                 container.appendChild(div);
             });
@@ -834,10 +827,10 @@
 
         function atualizarGraficoFluxo(real) {
             let liquidezBase = real.rb * 0.18;
-            let pontosTendência = [liquidezBase, liquidezBase * 1.15, liquidezBase * 0.98, liquidezBase * 1.3, real.rb - real.imp - real.co - real.da];
+            let pontosTendencia = [liquidezBase, liquidezBase * 1.15, liquidezBase * 0.98, liquidezBase * 1.3, real.rb - real.imp - real.co - real.da];
 
             if (meuGraficoFluxo) {
-                meuGraficoFluxo.data.datasets[0].data = pontosTendência;
+                meuGraficoFluxo.data.datasets[0].data = pontosTendencia;
                 meuGraficoFluxo.update();
             }
         }
@@ -872,7 +865,7 @@
                 data: {
                     labels: ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4', 'Fechamento'],
                     datasets: [{
-                        label: 'Evolução de Saldo de Caixa Realizado (R$)',
+                        label: 'Evolução de Saldo Realizado de Caixa (R$)',
                         data: [0, 0, 0, 0, 0],
                         borderColor: '#39d353',
                         backgroundColor: 'rgba(57, 211, 83, 0.01)',
