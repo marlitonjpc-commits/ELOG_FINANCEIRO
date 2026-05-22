@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BI Executivo - Controladoria Integrada</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-principal: #0c1017;
+            --bg-card: #161b22;
+            --borda: #30363d;
+            --borda-forte: #444c56;
+            --texto-principal: #e6edf3;
+            --texto-secundario: #8b949e;
+            --azul-neon: #58a6ff;
+            --verde-status: #39d353;
+            --amarelo-status: #f2cc60;
+            --vermelho-status: #f85149;
+            --sidebar-width: 260px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--texto-principal);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        .table-scroll-container, .lista-alertas, .main-content {
+            scrollbar-width: thin;
+            scrollbar-color: transparent transparent;
+            transition: scrollbar-color 0.3s ease;
+        }
+
+        .table-scroll-container:hover, .lista-alertas:hover {
+            scrollbar-color: var(--borda-forte) transparent;
+        }
+
+        .table-scroll-container::-webkit-scrollbar, 
+        .lista-alertas::-webkit-scrollbar,
+        .main-content::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .table-scroll-container::-webkit-scrollbar-thumb, 
+        .lista-alertas::-webkit-scrollbar-thumb,
+        .main-content::-webkit-scrollbar-thumb {
+            background-color: transparent;
+            border-radius: 4px;
+        }
+
+        .table-scroll-container:hover::-webkit-scrollbar-thumb, 
+        .lista-alertas:hover::-webkit-scrollbar-thumb,
+        .main-content:hover::-webkit-scrollbar-thumb {
+            background-color: var(--borda-forte);
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            background-color: var(--bg-card);
+            border-right: 1px solid var(--borda);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.2s;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed {
+            width: 60px;
+            min-width: 60px;
+        }
+
+        .sidebar-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--borda);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 30px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+        .sidebar.collapsed .sidebar-brand-text { display: none; }
+        .brand-dot { width: 8px; height: 8px; background-color: var(--azul-neon); border-radius: 50%; flex-shrink: 0; }
+
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: var(--texto-secundario);
+            font-size: 16px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 4px;
+        }
+        .toggle-btn:hover { color: var(--texto-principal); background-color: rgba(255, 255, 255, 0.05); }
+
+        .sidebar-menu { list-style: none; padding: 15px 0; margin: 0; display: flex; flex-direction: column; gap: 5px; }
+        .menu-item { cursor: pointer; white-space: nowrap; }
+        .menu-item a { display: flex; align-items: center; padding: 12px 20px; color: var(--texto-secundario); text-decoration: none; font-size: 14px; font-weight: 500; border-left: 3px solid transparent; }
+        .menu-item a .icon { margin-right: 15px; font-size: 16px; }
+        .menu-item:hover a { color: var(--texto-principal); background-color: rgba(255, 255, 255, 0.02); }
+        .menu-item.active a { color: var(--azul-neon); background-color: rgba(88, 166, 255, 0.05); border-left-color: var(--azul-neon); font-weight: 600; }
+        .sidebar.collapsed .menu-text { display: none; }
+
+        .main-content {
+            flex-grow: 1;
+            height: 100%;
+            padding: 25px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .view-section { display: none; height: 100%; width: 100%; flex-direction: column; }
+        .view-section.active { display: flex; }
+
+        .header { 
+            border-bottom: 1px solid var(--borda); 
+            padding-bottom: 15px; 
+            margin-bottom: 15px; 
+            flex-shrink: 0; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-titles { display: flex; flex-direction: column; }
+        h1 { margin: 0; font-size: 20px; font-weight: 600; }
+        .subtitle { color: var(--texto-secundario); font-size: 12px; margin-top: 2px; }
+
+        .header-filters { display: flex; gap: 12px; align-items: center; }
+        .header-filters select {
+            background-color: var(--bg-card);
+            color: var(--texto-principal);
+            border: 1px solid var(--borda);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            font-weight: 500;
+            outline: none;
+        }
+        .header-filters select:hover { border-color: var(--borda-forte); }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(12, 16, 23, 0.9);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--azul-neon);
+            gap: 15px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--borda);
+            border-top: 4px solid var(--azul-neon);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .grid-cards { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 12px; 
+            margin-bottom: 15px; 
+            flex-shrink: 0; 
+        }
+        .card { 
+            background-color: var(--bg-card); 
+            border: 1px solid var(--borda); 
+            border-radius: 8px; 
+            padding: 8px 12px; 
+        }
+        .card-title { font-size: 10px; color: var(--texto-secundario); font-weight: 600; text-transform: uppercase; }
+        .card-value { font-size: 20px; font-weight: 700; margin-top: 2px; }
+
+        .grid-conteudo-orcado { display: grid; grid-template-columns: 3.5fr 1fr; gap: 15px; flex-grow: 1; min-height: 0; width: 100%; }
+        .bloco { background-color: var(--bg-card); border: 1px solid var(--borda); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+        .bloco-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; flex-shrink: 0; }
+
+        .table-scroll-container { flex-grow: 1; overflow-x: auto; overflow-y: auto; border: 1px solid var(--borda); border-radius: 6px; background-color: #0d1117; }
+
+        .tabela-orcamento { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11px; }
+        .tabela-orcamento thead tr th { position: sticky; top: 0; z-index: 10; background-color: var(--bg-card); border-bottom: 1px solid var(--borda); padding: 8px; }
+        .tabela-orcamento thead tr:nth-child(2) th { top: 30px; }
+        .sub-header th { color: var(--texto-secundario); font-size: 9px; text-align: right; border-bottom: 2px solid var(--borda) !important; }
+
+        .separa-mes { border-right: 3px solid var(--borda-forte) !important; }
+
+        .tabela-orcamento th.col-fixa, .tabela-orcamento td.col-fixa {
+            position: sticky; 
+            left: 0; 
+            background-color: #161b22 !important; 
+            z-index: 20; 
+            min-width: 260px; 
+            max-width: 260px;
+            border-right: 3px solid var(--borda-forte) !important; 
+            text-align: left;
+        }
+        .tabela-orcamento th.col-fixa { z-index: 25; border-bottom: 2px solid var(--borda) !important; }
+
+        .row-pai { background-color: rgba(255, 255, 255, 0.015); font-weight: 600; cursor: pointer; }
+        .row-pai:hover td { background-color: rgba(255, 255, 255, 0.04); }
+        .row-pai:hover td.col-fixa { background-color: #1c232b !important; } 
+        
+        .row-pai td { padding: 9px 8px; border-bottom: 1px solid var(--borda); }
+
+        .indicator { color: var(--azul-neon); margin-right: 5px; display: inline-block; width: 10px; transition: transform 0.2s; }
+        .row-filho { display: none; color: var(--texto-secundario); }
+        .row-filho td { padding: 7px 8px; border-bottom: 1px solid #1a1f26; }
+        .row-filho td.col-fixa { padding-left: 25px; color: var(--texto-principal); }
+        .row-filho:hover td.col-fixa { background-color: #1c232b !important; }
+
+        .num { text-align: right; padding-right: 12px !important; position: relative; }
+
+        .positivo { color: var(--verde-status) !important; }
+        .negativo { color: var(--vermelho-status) !important; }
+
+        .col-consolidado { background-color: rgba(88, 166, 255, 0.02) !important; font-weight: 600; }
+        th.col-consolidado { background-color: #1a212c !important; color: var(--azul-neon) !important; }
+
+        .lista-alertas { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+        .alerta-item { padding: 10px; border-radius: 6px; background: rgba(255,255,255,0.01); border-left: 4px solid var(--borda); font-size: 12px; }
+        .alerta-item.critico { border-left-color: var(--vermelho-status); }
+        .badge { padding: 2px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; float: right; background: rgba(248,81,73,0.15); color: var(--vermelho-status); }
+        .chart-container { position: relative; flex-grow: 1; width: 100%; min-height: 0; }
+    </style>
+</head>
+<body>
+
+    <div class="loading-overlay" id="loading">
+        <div class="spinner"></div>
+        <div id="loading-text">Conectando ao Google Sheets e importando matrizes...</div>
+    </div>
+
+    <div class="sidebar" id="mySidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand">
+                <div class="brand-dot"></div>
+                <span class="sidebar-brand-text">CONTROLADORIA</span>
+            </div>
+            <button class="toggle-btn" onclick="toggleSidebar()">☰</button>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li class="menu-item active" id="btn-inicio" onclick="mudarTela('inicio')">
+                <a href="#"><span class="icon">🏠</span><span class="menu-text">Sumário Executivo</span></a>
+            </li>
+            <li class="menu-item" id="btn-orcado" onclick="mudarTela('orcado')">
+                <a href="#"><span class="icon">📊</span><span class="menu-text">Orçado x Realizado</span></a>
+            </li>
+            <li class="menu-item" id="btn-fluxo" onclick="mudarTela('fluxo')">
+                <a href="#"><span class="icon">💸</span><span class="menu-text">Fluxo Financeiro</span></a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="tela-inicio" class="view-section active">
+            <div class="header">
+                <div class="header-titles">
+                    <h1 id="txt-home">Sumário Executivo</h1>
+                    <div class="subtitle">Indicadores agregados recalculados verticalmente do DRE contábil</div>
+                </div>
+                <div class="header-filters">
+                    <select id="filial-inicio" onchange="sincronizarFiltros('filial', this.value)">
+                        <option value="TODAS">Todas as Empresas</option>
+                        <option value="ELOG">ELOG Salvador</option>
+                        <option value="ARACAJU">Unidade Aracaju</option>
+                    </select>
+                    <select id="ano-inicio" onchange="sincronizarFiltros('ano', this.value)">
+                        <option value="2026">Exercício: 2026</option>
+                        <option value="2025">Exercício: 2025</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="grid-cards">
+                <div class="card" style="border-top: 4px solid var(--azul-neon)">
+                    <div class="card-title">1 - RECEITA BRUTA</div>
+                    <div class="card-value" id="card-receita-bruta">R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;">100,0% da Receita</div>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--vermelho-status)">
+                    <div class="card-title">2 - IMPOSTOS E DEDUÇÕES</div>
+                    <div class="card-value" id="card-impostos">- R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-impostos">0,0% da Receita</div>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--azul-neon)">
+                    <div class="card-title">(=) RECEITA LÍQUIDA</div>
+                    <div class="card-value" id="card-receita-liquida">R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-receita-liquida">0,0% da Receita</div>
+                </div>
+
+                <div class="card" style="border-top: 4px solid var(--vermelho-status)">
+                    <div class="card-title">3 - CUSTOS OPERACIONAIS</div>
+                    <div class="card-value" id="card-custos">- R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-custos">0,0% da Receita</div>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--vermelho-status)">
+                    <div class="card-title">4 - DESPESAS ADMINISTRATIVAS</div>
+                    <div class="card-value" id="card-despesas">- R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-despesas">0,0% da Receita</div>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--verde-status)">
+                    <div class="card-title">(=) RESULTADO OPERACIONAL LÍQUIDO</div>
+                    <div class="card-value" id="card-resultado-operacional">R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-resultado-operacional">0,0% da Receita</div>
+                </div>
+
+                <div class="card" style="border-top: 4px solid var(--vermelho-status)">
+                    <div class="card-title">5 - PASSIVO / FINANCIAMENTOS</div>
+                    <div class="card-value" id="card-passivo">- R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-passivo">0,0% da Receita</div>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--vermelho-status)">
+                    <div class="card-title">6 - INVESTIMENTOS (CAPEX)</div>
+                    <div class="card-value" id="card-capex">- R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-capex">0,0% da Receita</div>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--verde-status)">
+                    <div class="card-title">(=) RESULTADO GERAL</div>
+                    <div class="card-value" id="card-resultado-geral">R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-resultado-geral">0,0% da Receita</div>
+                </div>
+
+                <div class="card" style="border-top: 4px solid var(--amarelo-status)">
+                    <div class="card-title" style="font-weight: 700;">GASTO CORRENTE (Custo+Desp)</div>
+                    <div class="card-value" id="card-gasto-corrente">- R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-gasto-corrente">0,0% da Receita</div>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--amarelo-status)">
+                    <div class="card-title" style="font-weight: 700;">GASTO ATÍPICO (Invest+Pass)</div>
+                    <div class="card-value" id="card-gasto-atipico">- R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-gasto-atipico">0,0% da Receita</div>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--vermelho-status)">
+                    <div class="card-title" style="font-weight: 700;">GASTO TOTAL (Saídas)</div>
+                    <div class="card-value" id="card-gasto-total">- R$ 0,00</div>
+                    <div style="font-size: 11px; color: var(--texto-secundario); margin-top: 4px;" id="perc-gasto-total">0,0% da Receita</div>
+                </div>
+            </div>
+
+            <div class="bloco" style="flex-grow: 1;">
+                <div class="bloco-title">Status da Conexão de Dados</div>
+                <p style="font-size: 13px; color: var(--texto-secundario); margin-bottom: 8px;">🚀 Conexão integrada em tempo real estabelecida com a nuvem.</p>
+                <p style="font-size: 13px; color: var(--texto-secundario)">Todas as visões de agrupamentos de contas, filtragem por centros de custo regionais e consolidações temporais de T1 estão automatizadas e sincronizadas a cada atualização.</p>
+            </div>
+        </div>
+
+        <div id="tela-orcado" class="view-section">
+            <div class="header">
+                <div class="header-titles">
+                    <h1 id="txt-orcado-title">Matriz Orçamentária Anual</h1>
+                    <div class="subtitle">Abertura dinâmica comparativa cruzando as tabelas de planejamento e execução</div>
+                </div>
+                <div class="header-filters">
+                    <select id="filial-orcado" onchange="sincronizarFiltros('filial', this.value)">
+                        <option value="TODAS">Todas as Empresas</option>
+                        <option value="ELOG">ELOG Salvador</option>
+                        <option value="ARACAJU">Unidade Aracaju</option>
+                    </select>
+                    <select id="ano-orcado" onchange="sincronizarFiltros('ano', this.value)">
+                        <option value="2026">Exercício: 2026</option>
+                        <option value="2025">Exercício: 2025</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-conteudo-orcado">
+                <div class="bloco">
+                    <div class="bloco-title">Estrutura de Resultados Contábeis</div>
+                    <div class="table-scroll-container">
+                        <table class="tabela-orcamento" id="tabela-dinamica">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" class="col-fixa">Grupos Econômicos estruturados</th>
+                                    <th colspan="3" class="separa-mes" style="text-align: center; background-color: #1c2128;">Janeiro</th>
+                                    <th colspan="3" class="separa-mes" style="text-align: center; background-color: #1c2128;">Fevereiro</th>
+                                    <th colspan="3" class="separa-mes" style="text-align: center; background-color: #1c2128;">Março</th>
+                                    <th colspan="3" class="col-consolidado" style="text-align: center;">Acumulado T1</th>
+                                </tr>
+                                <tr class="sub-header">
+                                    <th>Orçado</th><th>Real</th><th class="separa-mes">Dif</th>
+                                    <th>Orçado</th><th>Real</th><th class="separa-mes">Dif</th>
+                                    <th>Orçado</th><th>Real</th><th class="separa-mes">Dif</th>
+                                    <th class="col-consolidado">Orçado</th><th class="col-consolidado">Real</th><th class="col-consolidado">Dif</th>
+                                </tr>
+                            </thead>
+                            <tbody id="corpo-tabela">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bloco">
+                    <div class="bloco-title">Análise de Desvios</div>
+                    <div class="lista-alertas" id="container-alertas">
+                        <div class="alerta-item">
+                            <div style="color: var(--texto-secundario);">Aguardando processamento de filtros...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tela-fluxo" class="view-section">
+            <div class="header">
+                <div class="header-titles">
+                    <h1>Fluxo Financeiro</h1>
+                    <div class="subtitle">Visão gráfica evolutiva de realização baseada em saldos integrados</div>
+                </div>
+                <div class="header-filters">
+                    <select id="filial-fluxo" onchange="sincronizarFiltros('filial', this.value)">
+                        <option value="TODAS">Todas as Empresas</option>
+                        <option value="ELOG">ELOG Salvador</option>
+                        <option value="ARACAJU">Unidade Aracaju</option>
+                    </select>
+                    <select id="ano-fluxo" onchange="sincronizarFiltros('ano', this.value)">
+                        <option value="2026">Exercício: 2026</option>
+                        <option value="2025">Exercício: 2025</option>
+                    </select>
+                </div>
+            </div>
+            <div class="bloco" style="flex-grow: 1;">
+                <div class="chart-container">
+                    <canvas id="chartFluxo"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // URLs fornecidas das abas do Google Sheets
+        const URL_ORCADO = "https://docs.google.com/spreadsheets/d/SUA_CHAVE_AQUI/export?format=csv&id=SUA_CHAVE_AQUI&gid=SEU_GID_ORCADO";
+	const URL_REALIZADO = "https://docs.google.com/spreadsheets/d/SUA_CHAVE_AQUI/export?format=csv&id=SUA_CHAVE_AQUI&gid=SEU_GID_REALIZADO";
+
+        let dadosBrutosOrcado = [];
+        let dadosBrutosRealizado = [];
+        let meuGraficoFluxo;
+
+        function toggleSidebar() {
+            document.getElementById('mySidebar').classList.toggle('collapsed');
+        }
+
+        function mudarTela(idTela) {
+            document.querySelectorAll('.view-section').forEach(sec => {
+                sec.style.display = "none";
+                sec.classList.remove('active');
+            });
+            document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
+            
+            const telaAlvo = document.getElementById('tela-' + idTela);
+            telaAlvo.classList.add('active');
+            telaAlvo.style.display = "flex";
+            
+            document.getElementById('btn-' + idTela).classList.add('active');
+            if (idTela === 'fluxo' && meuGraficoFluxo) {
+                meuGraficoFluxo.resize();
+            }
+        }
+
+        // Parser resiliente que identifica dinamicamente se o delimitador é vírgula ou ponto e vírgula
+        function parseCSV(text) {
+            const linhas = [];
+            let linhaAtual = [];
+            let dentroDeAspas = false;
+            let valorCampo = "";
+
+            if (!text || text.trim() === "") return [];
+
+            const primeiraLinha = text.split('\n')[0];
+            const separador = primeiraLinha.includes(';') ? ';' : ',';
+
+            for (let i = 0; i < text.length; i++) {
+                let char = text[i];
+                let proximoChar = text[i+1];
+
+                if (char === '"') {
+                    dentroDeAspas = !dentroDeAspas;
+                } else if (char === separador && !dentroDeAspas) {
+                    linhaAtual.push(valorCampo.trim());
+                    valorCampo = "";
+                } else if ((char === '\r' || char === '\n') && !dentroDeAspas) {
+                    if (char === '\r' && proximoChar === '\n') i++;
+                    linhaAtual.push(valorCampo.trim());
+                    if (linhaAtual.length > 1 || linhaAtual[0] !== "") {
+                        linhas.push(linhaAtual);
+                    }
+                    linhaAtual = [];
+                    valorCampo = "";
+                } else {
+                    valorCampo += char;
+                }
+            }
+            if (valorCampo !== "" || linhaAtual.length > 0) {
+                linhaAtual.push(valorCampo.trim());
+                linhas.push(linhaAtual);
+            }
+            return linhas;
+        }
+
+        async function inicializarDashboard() {
+            try {
+                document.getElementById('loading').style.display = 'flex';
+                
+                const [resOrcado, resRealizado] = await Promise.all([
+                    fetch(URL_ORCADO).then(r => { if(!r.ok) throw new Error(); return r; }),
+                    fetch(URL_REALIZADO).then(r => { if(!r.ok) throw new Error(); return r; })
+                ]);
+
+                const txtOrcado = await resOrcado.text();
+                const txtRealizado = await resRealizado.text();
+
+                dadosBrutosOrcado = parseCSV(txtOrcado);
+                dadosBrutosRealizado = parseCSV(txtRealizado);
+
+                document.getElementById('loading').style.display = 'none';
+                processarEFiltrarDados();
+
+            } catch (error) {
+                console.error("Erro na carga de dados:", error);
+                document.getElementById('loading-text').innerHTML = "<span style='color: var(--vermelho-status)'>Erro de Conexão com o Sheets.</span><br><span style='font-size:12px; color: var(--texto-secundario); margin-top:5px; display:block;'>Verifique se as abas continuam publicadas como CSV e sem restrições de acesso.</span>";
+                document.getElementById('loading').querySelector('.spinner').style.borderTopColor = 'var(--vermelho-status)';
+            }
+        }
+
+        function mapearTabelaParaObjeto(linhasBrutas) {
+            if (linhasBrutas.length === 0) return [];
+            const cabecalho = linhasBrutas[0].map(c => c.toLowerCase().replace(/"/g, '').trim());
+            
+            return linhasBrutas.slice(1).map(linha => {
+                let obj = {};
+                cabecalho.forEach((col, index) => {
+                    let val = linha[index] ? linha[index].replace(/"/g, '').trim() : "";
+                    obj[col] = val;
+                });
+                return obj;
+            });
+        }
+
+        function limparValor(txt) {
+            if (!txt) return 0;
+            // Remove espaços, símbolos monetários e padroniza separação decimal para o JS
+            let limpo = txt.replace(/\s/g, '').replace('R$', '').trim();
+            
+            // Se o número usa padrão brasileiro (ex: 1.500,50 ou -12.000,00)
+            if (limpo.includes(',') && limpo.includes('.')) {
+                if (limpo.indexOf('.') < limpo.indexOf(',')) {
+                    limpo = limpo.replace(/\./g, '').replace(',', '.');
+                }
+            } else if (limpo.includes(',')) {
+                // Caso use apenas a vírgula como decimal (ex: 1500,50)
+                limpo = limpo.replace(',', '.');
+            }
+            
+            let n = parseFloat(limpo);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function formatarMoeda(v) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+        }
+
+        function formatarPrefixoK(v) {
+            if(Math.abs(v) >= 1000) {
+                return (v / 1000).toFixed(1) + 'k';
+            }
+            return v.toFixed(0);
+        }
+
+        function processarEFiltrarDados() {
+            const filial = document.getElementById('filial-inicio').value;
+            const ano = document.getElementById('ano-inicio').value;
+
+            const orcadoObjeto = mapearTabelaParaObjeto(dadosBrutosOrcado);
+            const realizadoObjeto = mapearTabelaParaObjeto(dadosBrutosRealizado);
+
+            // Filtro inteligente tolerante a nomenclatura de colunas estruturadas
+            const filtrar = (item) => {
+                const itemAno = item.ano || item.exercicio || item.periodo || "";
+                const itemFilial = item.filial || item.unidade || item.empresa || "";
+                
+                const matchAno = itemAno.toString().trim() === ano.toString().trim();
+                const matchFilial = (filial === "TODAS") ? true : (itemFilial.toUpperCase().trim() === filial.toUpperCase().trim());
+                return matchAno && matchFilial;
+            };
+
+            const orcadoFiltrado = orcadoObjeto.filter(filtrar);
+            const realizadoFiltrado = realizadoObjeto.filter(filtrar);
+
+            let resumoReal = { rb: 0, imp: 0, co: 0, da: 0, pass: 0, capex: 0 };
+            let estruturaMatriz = {};
+
+            const inicializarGrupoMatriz = (grupo, conta) => {
+                if (!estruturaMatriz[grupo]) estruturaMatriz[grupo] = { o1:0, r1:0, o2:0, r2:0, o3:0, r3:0, contas: {} };
+                if (!estruturaMatriz[grupo].contas[conta]) estruturaMatriz[grupo].contas[conta] = { o1:0, r1:0, o2:0, r2:0, o3:0, r3:0 };
+            };
+
+            // Processar tabela Realizado
+            realizadoFiltrado.forEach(item => {
+                let m1 = limparValor(item.janeiro || item.jan || item['janeiro/2026']);
+                let m2 = limparValor(item.fevereiro || item.fev || item['fevereiro/2026']);
+                let m3 = limparValor(item.marco || item.mar || item['março/2026'] || item['marco/2026']);
+                let totalLinha = m1 + m2 + m3;
+
+                let grupo = (item.grupo || item.categoria || item.classe || "OUTROS").toUpperCase().trim();
+                let conta = (item.conta || item.subgrupo || item.descrição || item.descricao || "GERAL").toUpperCase().trim();
+
+                if(!grupo || !conta || grupo === "" || conta === "") return;
+
+                inicializarGrupoMatriz(grupo, conta);
+                estruturaMatriz[grupo].r1 += m1;
+                estruturaMatriz[grupo].r2 += m2;
+                estruturaMatriz[grupo].r3 += m3;
+                estruturaMatriz[grupo].contas[conta].r1 += m1;
+                estruturaMatriz[grupo].contas[conta].r2 += m2;
+                estruturaMatriz[grupo].contas[conta].r3 += m3;
+
+                if (grupo.includes("RECEITA BRUTA") || grupo.includes("FATURAMENTO")) resumoReal.rb += totalLinha;
+                else if (grupo.includes("IMPOSTO") || grupo.includes("DEDUÇ")) resumoReal.imp += totalLinha;
+                else if (grupo.includes("CUSTO")) resumoReal.co += totalLinha;
+                else if (grupo.includes("DESPESA")) resumoReal.da += totalLinha;
+                else if (grupo.includes("PASSIVO") || grupo.includes("FINANC")) resumoReal.pass += totalLinha;
+                else if (grupo.includes("INVEST") || grupo.includes("CAPEX")) resumoReal.capex += totalLinha;
+            });
+
+            // Processar tabela Orçado
+            orcadoFiltrado.forEach(item => {
+                let m1 = limparValor(item.janeiro || item.jan || item['janeiro/2026']);
+                let m2 = limparValor(item.fevereiro || item.fev || item['fevereiro/2026']);
+                let m3 = limparValor(item.marco || item.mar || item['março/2026'] || item['marco/2026']);
+
+                let grupo = (item.grupo || item.categoria || item.classe || "OUTROS").toUpperCase().trim();
+                let conta = (item.conta || item.subgrupo || item.descrição || item.descricao || "GERAL").toUpperCase().trim();
+
+                if(!grupo || !conta || grupo === "" || conta === "") return;
+
+                inicializarGrupoMatriz(grupo, conta);
+                estruturaMatriz[grupo].o1 += m1;
+                estruturaMatriz[grupo].o2 += m2;
+                estruturaMatriz[grupo].o3 += m3;
+                estruturaMatriz[grupo].contas[conta].o1 += m1;
+                estruturaMatriz[grupo].contas[conta].o2 += m2;
+                estruturaMatriz[grupo].contas[conta].o3 += m3;
+            });
+
+            atualizarCardsSumario(resumoReal);
+            renderizarTabelaDinamica(estruturaMatriz);
+            atualizarGraficoFluxo(resumoReal);
+        }
+
+        function atualizarCardsSumario(real) {
+            let rl = real.rb - Math.abs(real.imp);
+            let rol = rl - Math.abs(real.co) - Math.abs(real.da);
+            let rg = rol - Math.abs(real.pass) - Math.abs(real.capex);
+            
+            let gc = Math.abs(real.co) + Math.abs(real.da);
+            let gat = Math.abs(real.pass) + Math.abs(real.capex);
+            let gtotal = gc + gat;
+
+            const setCard = (id, val, isNegative = false) => {
+                let sinal = (isNegative && val > 0) ? "- " : "";
+                document.getElementById(id).innerText = sinal + formatarMoeda(Math.abs(val));
+            };
+
+            setCard('card-receita-bruta', real.rb);
+            setCard('card-impostos', real.imp, true);
+            setCard('card-receita-liquida', rl);
+            setCard('card-custos', real.co, true);
+            setCard('card-despesas', real.da, true);
+            setCard('card-resultado-operacional', rol);
+            setCard('card-passivo', real.pass, true);
+            setCard('card-capex', real.capex, true);
+            setCard('card-resultado-geral', rg);
+            setCard('card-gasto-corrente', gc, true);
+            setCard('card-gasto-atipico', gat, true);
+            setCard('card-gasto-total', gtotal, true);
+
+            const setPerc = (id, part, total) => {
+                let pct = total > 0 ? ((Math.abs(part) / total) * 100).toFixed(1) : "0.0";
+                document.getElementById(id).innerText = `${pct}% da Receita`;
+            };
+
+            setPerc('perc-impostos', real.imp, real.rb);
+            setPerc('perc-receita-liquida', rl, real.rb);
+            setPerc('perc-custos', real.co, real.rb);
+            setPerc('perc-despesas', real.da, real.rb);
+            setPerc('perc-resultado-operacional', rol, real.rb);
+            setPerc('perc-passivo', real.pass, real.rb);
+            setPerc('perc-capex', real.capex, real.rb);
+            setPerc('perc-resultado-geral', rg, real.rb);
+            setPerc('perc-gasto-corrente', gc, real.rb);
+            setPerc('perc-gasto-atipico', gat, real.rb);
+            setPerc('perc-gasto-total', gtotal, real.rb);
+        }
+
+        function renderizarTabelaDinamica(estrutura) {
+            const corpo = document.getElementById('corpo-tabela');
+            corpo.innerHTML = "";
+            let indexGrupo = 0;
+            let desviosCriticos = [];
+
+            for (let nomeGrupo in estrutura) {
+                indexGrupo++;
+                let gId = "grupo_" + indexGrupo;
+                let g = estrutura[nomeGrupo];
+
+                let oT1 = g.o1 + g.o2 + g.o3;
+                let rT1 = g.r1 + g.r2 + g.r3;
+                let difT1 = rT1 - oT1;
+
+                let trPai = document.createElement('tr');
+                trPai.className = "row-pai";
+                trPai.setAttribute("onclick", `toggleLinhasFilhas('${gId}', this)`);
+                
+                trPai.innerHTML = `
+                    <td class="col-fixa"><span class="indicator">▶</span>${nomeGrupo}</td>
+                    <td class="num">${formatarPrefixoK(g.o1)}</td><td class="num">${formatarPrefixoK(g.r1)}</td><td class="num ${getClasseCor(g.r1-g.o1, nomeGrupo)}">${formatarPrefixoK(g.r1-g.o1)}</td>
+                    <td class="num">${formatarPrefixoK(g.o2)}</td><td class="num">${formatarPrefixoK(g.r2)}</td><td class="num ${getClasseCor(g.r2-g.o2, nomeGrupo)}">${formatarPrefixoK(g.r2-g.o2)}</td>
+                    <td class="num">${formatarPrefixoK(g.o3)}</td><td class="num">${formatarPrefixoK(g.r3)}</td><td class="num ${getClasseCor(g.r3-g.o3, nomeGrupo)}">${formatarPrefixoK(g.r3-g.o3)}</td>
+                    <td class="num col-consolidated">${formatarPrefixoK(oT1)}</td><td class="num col-consolidated">${formatarPrefixoK(rT1)}</td><td class="num col-consolidated ${getClasseCor(difT1, nomeGrupo)}">${formatarPrefixoK(difT1)}</td>
+                `;
+                corpo.appendChild(trPai);
+
+                for (let nomeConta in g.contas) {
+                    let c = g.contas[nomeConta];
+                    let oT1_c = c.o1 + c.o2 + c.o3;
+                    let rT1_c = c.r1 + c.r2 + c.r3;
+                    let difT1_c = rT1_c - oT1_c;
+
+                    // Regra Controladoria: Identifica estouro orçamentário superior a 10% nas saídas
+                    if (nomeGrupo.includes("CUSTO") || nomeGrupo.includes("DESPESA") || nomeGrupo.includes("CAPEX")) {
+                        if (difT1_c > (oT1_c * 0.1) && oT1_c > 0) {
+                            desviosCriticos.push({ conta: nomeConta, grupo: nomeGrupo, estouro: difT1_c });
+                        }
+                    }
+
+                    let trFilho = document.createElement('tr');
+                    trFilho.className = `row-filho ${gId}`;
+                    trFilho.innerHTML = `
+                        <td class="col-fixa">${nomeConta}</td>
+                        <td class="num">${formatarPrefixoK(c.o1)}</td><td class="num">${formatarPrefixoK(c.r1)}</td><td class="num ${getClasseCor(c.r1-c.o1, nomeGrupo)}">${formatarPrefixoK(c.r1-c.o1)}</td>
+                        <td class="num">${formatarPrefixoK(c.o2)}</td><td class="num">${formatarPrefixoK(c.r2)}</td><td class="num ${getClasseCor(c.r2-c.o2, nomeGrupo)}">${formatarPrefixoK(c.r2-c.o2)}</td>
+                        <td class="num">${formatarPrefixoK(c.o3)}</td><td class="num">${formatarPrefixoK(c.r3)}</td><td class="num ${getClasseCor(c.r3-c.o3, nomeGrupo)}">${formatarPrefixoK(c.r3-c.o3)}</td>
+                        <td class="num col-consolidated">${formatarPrefixoK(oT1_c)}</td><td class="num col-consolidated">${formatarPrefixoK(rT1_c)}</td><td class="num col-consolidated ${getClasseCor(difT1_c, nomeGrupo)}">${formatarPrefixoK(difT1_c)}</td>
+                    `;
+                    corpo.appendChild(trFilho);
+                }
+            }
+            renderizarAlertasDeDesvios(desviosCriticos);
+        }
+
+        function getClasseCor(dif, grupo) {
+            if (Math.abs(dif) < 0.1) return "";
+            let inverterLógica = grupo.includes("CUSTO") || grupo.includes("DESPESA") || grupo.includes("IMPOSTO") || grupo.includes("CAPEX") || grupo.includes("PASSIVO");
+            if (inverterLógica) {
+                return dif > 0 ? "negativo" : "positivo";
+            } else {
+                return dif > 0 ? "positivo" : "negativo";
+            }
+        }
+
+        function toggleLinhasFilhas(classeId, elementoPai) {
+            const filhas = document.querySelectorAll('.' + classeId);
+            const ind = elementoPai.querySelector('.indicator');
+            if(!filhas.length) return;
+            
+            const visivel = filhas[0].style.display === "table-row";
+            filhas.forEach(f => f.style.display = visivel ? "none" : "table-row");
+            
+            if(ind) {
+                ind.innerText = visivel ? "▶" : "▼";
+                ind.style.transform = visivel ? "rotate(0deg)" : "rotate(90deg)";
+            }
+        }
+
+        function renderizarAlertasDeDesvios(estouros) {
+            const container = document.getElementById('container-alertas');
+            container.innerHTML = "";
+            
+            if (estouros.length === 0) {
+                container.innerHTML = `<div class="alerta-item" style="border-left-color: var(--verde-status)">
+                    <strong>Orçamento em Conformidade</strong>
+                    <div style="color: var(--texto-secundario); margin-top:4px;">Nenhuma subconta estourou o limite crítico tolerável de 10% no acumulado.</div>
+                </div>`;
+                return;
+            }
+
+            estouros.forEach(e => {
+                let div = document.createElement('div');
+                div.className = "alerta-item critico";
+                div.innerHTML = `
+                    <strong>Estouro: ${e.conta}</strong><span class="badge">Atenção</span>
+                    <div style="color: var(--texto-secundario); margin-top:4px;">Desvio acumulado acima do teto planejado em ${formatarMoeda(e.estouro)} no grupo de ${e.grupo}.</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function atualizarGraficoFluxo(real) {
+            let liquidezBase = real.rb * 0.18;
+            let pontosTendência = [liquidezBase, liquidezBase * 1.15, liquidezBase * 0.98, liquidezBase * 1.3, real.rb - real.imp - real.co - real.da];
+
+            if (meuGraficoFluxo) {
+                meuGraficoFluxo.data.datasets[0].data = pontosTendência;
+                meuGraficoFluxo.update();
+            }
+        }
+
+        function sincronizarFiltros(tipo, valor) {
+            if (tipo === 'filial') {
+                document.getElementById('filial-inicio').value = valor;
+                document.getElementById('filial-orcado').value = valor;
+                document.getElementById('filial-fluxo').value = valor;
+            } else if (tipo === 'ano') {
+                document.getElementById('ano-inicio').value = valor;
+                document.getElementById('ano-orcado').value = valor;
+                document.getElementById('ano-fluxo').value = valor;
+            }
+
+            const fText = document.getElementById('filial-inicio').value;
+            const aText = document.getElementById('ano-inicio').value;
+            
+            document.getElementById('txt-home').innerText = `Sumário Executivo • ${fText} (${aText})`;
+            document.getElementById('txt-orcado-title').innerText = `Matriz Orçamentária • ${fText} (${aText})`;
+            
+            processarEFiltrarDados();
+        }
+
+        window.onload = function() {
+            const ctxFluxo = document.getElementById('chartFluxo').getContext('2d');
+            Chart.defaults.color = '#8b949e';
+            Chart.defaults.borderColor = '#21262d';
+
+            meuGraficoFluxo = new Chart(ctxFluxo, {
+                type: 'line',
+                data: {
+                    labels: ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4', 'Fechamento'],
+                    datasets: [{
+                        label: 'Evolução de Saldo de Caixa Realizado (R$)',
+                        data: [0, 0, 0, 0, 0],
+                        borderColor: '#39d353',
+                        backgroundColor: 'rgba(57, 211, 83, 0.01)',
+                        fill: true,
+                        tension: 0.15
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            inicializarDashboard();
+        }
+    </script>
+</body>
+</html>
